@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Create account{% endblock %}
+{% block content %}
+<section class="auth-layout auth-register">
+  <div class="auth-story"><span class="eyebrow">BEGIN WITH CURIOSITY</span><h1>A thoughtful workspace for <em>image review.</em></h1><p>Keep your AI-assisted observations organized and private. Built for academic exploration, never as a replacement for clinical care.</p><div class="auth-story-note">{{ icon('shield') }}<span>Your scans are private to your account.</span></div><div class="auth-story-art" aria-hidden="true"><div class="auth-orbit auth-orbit-one"></div><div class="auth-orbit auth-orbit-two"></div>{{ icon('brain') }}</div></div>
+  <div class="auth-card">
+    <span class="auth-step">GET STARTED</span><h2>Create your account</h2><p>Your scans are private to your account.</p>
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="form-label" for="name">Full name</label><input class="form-control" id="name" name="name" autocomplete="name" required maxlength="120">
+      <label class="form-label" for="email">Email address</label><input class="form-control" id="email" name="email" type="email" autocomplete="email" required maxlength="255">
+      <label class="form-label" for="password">Password</label><input class="form-control" id="password" name="password" type="password" autocomplete="new-password" minlength="10" required><div class="form-text">Use at least 10 characters.</div>
+      <label class="form-label" for="confirm_password">Confirm password</label><input class="form-control mb-4" id="confirm_password" name="confirm_password" type="password" autocomplete="new-password" minlength="10" required>
+      <button class="btn btn-primary w-100" type="submit">Create account {{ icon('arrow') }}</button>
+    </form>
+    <div class="auth-footer">Already registered? <a href="{{ url_for('auth.login') }}">Sign in {{ icon('arrow') }}</a></div>
+    <div class="small-disclaimer">{{ icon('alert') }} For academic use only. This service is not clinically validated.</div>
+  </div>
+</section>
+{% endblock %}

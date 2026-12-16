@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Scan history{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><div class="eyebrow">YOUR RECORDS <span class="eyebrow-divider">/</span> PRIVATE HISTORY</div><h1>Scan history</h1><p>Search and revisit your private analysis reports.</p></div>
+  <a class="btn btn-primary" href="{{ url_for('main.upload_scan') }}">{{ icon('plus') }} New analysis</a>
+</div>
+<section class="panel history-panel">
+  <div class="history-topline"><div><span class="card-overline">YOUR MRI LIBRARY</span><h2>All scans</h2></div><span class="record-count">{{ scans|length }} record{% if scans|length != 1 %}s{% endif %}</span></div>
+  <form class="history-filters" method="get">
+    <div class="search-wrap">{{ icon('search') }}<input class="form-control" type="search" name="q" value="{{ search }}" placeholder="Search by filename…" aria-label="Search by filename" data-history-search></div>
+    <label class="sr-only-label" for="history-status">Filter AI indications</label><select class="form-select" name="status" id="history-status"><option value="">All indications</option><option value="yes" {% if status == 'yes' %}selected{% endif %}>Yes</option><option value="no" {% if status == 'no' %}selected{% endif %}>No</option><option value="uncertain" {% if status == 'uncertain' %}selected{% endif %}>Uncertain</option></select>
+    <button class="btn btn-filter" type="submit">{{ icon('search') }} Apply filters</button>
+  </form>
+  {% if scans %}
+  <div class="table-responsive"><table class="table align-middle history-table"><thead><tr><th>Image</th><th>AI indication</th><th>Date added</th><th>Actions</th></tr></thead><tbody data-history-rows>{% for scan in scans %}
+    <tr data-history-row data-filename="{{ scan.original_filename|lower }}"><td><div class="file-cell"><span class="file-icon">{{ icon('scan') }}</span><div><strong>{{ scan.original_filename }}</strong><small>Scan #{{ scan.id }} · {{ scan.image_width }} × {{ scan.image_height }} px</small></div></div></td><td><span class="status-badge status-{{ scan.report.tumor_detected if scan.report else 'uncertain' }}">{{ scan.report.tumor_detected|title if scan.report else 'Unavailable' }}</span></td><td>{{ scan.created_at.strftime('%b %d, %Y') }}</td><td><div class="table-actions"><a class="table-action" href="{{ url_for('main.scan_detail', scan_id=scan.id) }}">View report {{ icon('chevron') }}</a><form method="post" action="{{ url_for('main.delete_scan', scan_id=scan.id) }}" data-confirm="Delete this scan and report permanently?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="delete-action" type="submit">Delete</button></form></div></td></tr>
+  {% endfor %}</tbody></table></div>
+  <div class="history-pagination" data-pagination><span data-page-summary></span><div><button class="pagination-button" type="button" data-page-prev aria-label="Previous page">{{ icon('chevron', 'chevron-left') }}</button><span data-page-number></span><button class="pagination-button" type="button" data-page-next aria-label="Next page">{{ icon('chevron') }}</button></div></div>
+  <div class="empty-state d-none" data-no-filter-results><div class="empty-icon">{{ icon('search') }}</div><h3>No matching scans</h3><p>Try a different filename search.</p></div>
+  {% else %}<div class="empty-state"><div class="empty-icon">{{ icon('scan') }}</div><h3>Your history is ready when you are.</h3><p>Upload an MRI image to create your first private report.</p><a class="btn btn-primary" href="{{ url_for('main.upload_scan') }}">{{ icon('plus') }} New analysis</a></div>{% endif %}
+</section>
+{% endblock %}

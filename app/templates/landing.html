@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Brain MRI research workspace{% endblock %}
+{% block content %}
+<section class="landing-hero">
+  <div class="hero-copy">
+    <div class="eyebrow"><span class="eyebrow-mark"></span> ACADEMIC AI RESEARCH PROTOTYPE</div>
+    <h1>A clearer way to explore <em>brain MRI.</em></h1>
+    <p class="hero-intro">A considered workspace for AI-assisted image observations. Bring scans, notes and uncertainty together — with clinical expertise always at the center.</p>
+    <div class="hero-actions">
+      <a class="btn btn-primary btn-lg" href="{{ url_for('auth.register') }}">Create your workspace {{ icon('arrow') }}</a>
+      <a class="hero-text-link" href="{{ url_for('auth.login') }}">Already have an account? <span>Sign in</span></a>
+    </div>
+    <div class="hero-footnote">{{ icon('shield') }} <span>Private by account · Built for academic exploration</span></div>
+  </div>
+  <div class="hero-visual" aria-label="Illustration of an MRI analysis workspace">
+    <div class="visual-orbit orbit-a"></div><div class="visual-orbit orbit-b"></div>
+    <div class="scan-preview">
+      <div class="scan-preview-top"><span class="scan-live"><i></i> ILLUSTRATIVE MRI VISUAL</span><span>CONCEPT</span></div>
+      <svg class="brain-illustration" viewBox="0 0 300 290" role="img" aria-label="Abstract brain scan illustration">
+        <defs><radialGradient id="brainGlow"><stop offset="0" stop-color="#f8eee0"/><stop offset=".72" stop-color="#c5b7a5"/><stop offset="1" stop-color="#6f716e"/></radialGradient><clipPath id="brainClip"><path d="M151 34c-29-21-76 2-88 38-25 7-34 40-23 60-20 27-9 63 12 78 1 36 34 57 66 44 12 17 28 20 34 14V34Zm-2 0c29-21 76 2 88 38 25 7 34 40 23 60 20 27 9 63-12 78-1 36-34 57-66 44-12 17-28 20-34 14V34Z"/></clipPath></defs>
+        <circle cx="150" cy="145" r="127" fill="url(#brainGlow)" opacity=".8"/>
+        <g clip-path="url(#brainClip)" fill="none" stroke="#f7eee2" stroke-width="2" opacity=".66"><path d="M38 81c47 18 62 3 98-18 29-17 73-16 127 14"/><path d="M28 105c49 17 87 27 119 2 47-36 81-20 130 2"/><path d="M28 132c42-3 81 30 121 8 41-23 84-17 127 16"/><path d="M35 164c52-23 84 19 120 22 40 4 76-37 117-18"/><path d="M47 196c38-24 73 18 105 27 39 11 69-22 103-13"/><path d="M87 31c-5 41 25 49 15 84-7 24-37 41-22 80 7 18 22 27 26 54"/><path d="M210 27c-7 31-31 45-22 79 9 35 33 41 20 76-7 18-21 35-16 67"/></g>
+        <path d="M150 31v229" stroke="#f4eadb" stroke-width="2" opacity=".75"/>
+        <circle cx="178" cy="115" r="11" fill="none" stroke="#d77d5d" stroke-width="2"/><circle cx="178" cy="115" r="3" fill="#d77d5d"/>
+      </svg>
+      <div class="scan-preview-caption"><span><strong>Image review</strong><small>Conceptual visual · Not clinical imaging</small></span><span class="caption-status">{{ icon('spark') }} Gemini vision</span></div>
+    </div>
+    <div class="floating-note">{{ icon('alert') }}<span><strong>Human expertise matters</strong><small>Not a diagnostic device</small></span></div>
+    <div class="visual-index">MRI IMAGE REVIEW</div>
+  </div>
+</section>
+<section class="trust-strip" id="approach">
+  <div class="trust-intro"><span class="eyebrow">A THOUGHTFUL TOOL</span><p>Designed for learning,<br>not for clinical decisions.</p></div>
+  <div class="trust-item">{{ icon('shield') }}<div><strong>Private by design</strong><span>Protected accounts and reports</span></div></div>
+  <div class="trust-item">{{ icon('activity') }}<div><strong>Honest about uncertainty</strong><span>Limitations stay in view</span></div></div>
+  <div class="trust-item">{{ icon('brain') }}<div><strong>Human-led research</strong><span>Clinical review always matters</span></div></div>
+</section>
+<section class="approach-section">
+  <div class="section-heading"><div><div class="eyebrow">HOW IT WORKS</div><h2>One considered workflow.</h2></div><p>From a validated image to a private, readable report — with clear boundaries at every step.</p></div>
+  <div class="workflow-grid">
+    <article class="workflow-card"><span class="workflow-number">01</span><span class="workflow-icon">{{ icon('upload') }}</span><h3>Upload with care</h3><p>Submit a JPG or PNG MRI image you are authorized to use. File format and image content are checked before analysis.</p></article>
+    <article class="workflow-card"><span class="workflow-number">02</span><span class="workflow-icon">{{ icon('spark') }}</span><h3>Explore observations</h3><p>Gemini's vision model returns cautious text observations. This prototype does not run a trained CNN.</p></article>
+    <article class="workflow-card"><span class="workflow-number">03</span><span class="workflow-icon">{{ icon('file') }}</span><h3>Review privately</h3><p>Revisit your report, uncertainty and recommendations in your account, or download a copy for academic review.</p></article>
+  </div>
+</section>
+<section class="landing-cta"><div><span class="eyebrow">NEUROSCAN RESEARCH WORKSPACE</span><h2>Start with curiosity.<br><em>Keep care at the center.</em></h2></div><a class="btn btn-primary" href="{{ url_for('auth.register') }}">Create an account {{ icon('arrow') }}</a></section>
+<footer class="public-footer"><span>© NeuroScan · Academic research prototype</span><span>AI-assisted observations are not a medical diagnosis.</span></footer>
+{% endblock %}

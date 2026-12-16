@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}New analysis{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><div class="eyebrow">IMAGE REVIEW <span class="eyebrow-divider">/</span> NEW SESSION</div><h1>Bring an image into focus.</h1><p>Upload one brain MRI image for an AI-assisted review.</p></div>
+  <span class="page-tag">{{ icon('shield') }} Private to your account</span>
+</div>
+<div class="upload-layout">
+  <section class="panel upload-panel">
+    <div class="panel-heading"><div><span class="card-overline">STEP 01 · IMAGE</span><h2>Select a scan</h2><p>JPG, JPEG or PNG · Maximum file size 10 MB</p></div><span class="step-counter">01 <i>/</i> 03</span></div>
+    <form method="post" enctype="multipart/form-data" data-analysis-form>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="dropzone" for="image" data-dropzone>
+        <input class="visually-hidden" type="file" id="image" name="image" accept=".jpg,.jpeg,.png,image/jpeg,image/png" required data-image-input aria-describedby="upload-guidelines file-error">
+        <span class="upload-icon">{{ icon('upload') }}</span><strong>Drop your MRI image here</strong><span class="dropzone-help">or <u>browse files</u> on your device</span>
+        <span class="selected-file" data-file-name></span>
+      </label>
+      <p class="upload-guidelines" id="upload-guidelines">{{ icon('file') }} Images are validated before they are sent for analysis. Avoid identifiable patient information.</p>
+      <p class="file-error" id="file-error" data-file-error role="alert"></p>
+      <div class="preview-wrap d-none" data-preview-wrap><div class="preview-heading"><span>IMAGE PREVIEW</span><span data-preview-dimensions></span></div><img alt="Selected MRI preview" data-preview-image></div>
+      <label class="consent-row" for="consent"><input class="form-check-input" type="checkbox" id="consent" required><span>I understand this image will be sent to Google's Gemini API, and the AI-assisted output is not a diagnosis and is not clinically validated.</span></label>
+      <button class="btn btn-primary btn-lg" type="submit" data-submit-button>{{ icon('spark') }} Analyze image {{ icon('arrow') }}</button>
+    </form>
+  </section>
+  <aside class="side-info">
+    <div class="notice-banner vertical">{{ icon('alert') }}<div><strong>Before you upload</strong><p>The image is sent to Google's Gemini API for processing. Only upload images you are authorized to use. Do not include identifiable patient information.</p></div></div>
+    <div class="panel process-panel"><span class="card-overline">WHAT HAPPENS NEXT</span><h3>A careful, three-step review.</h3><ol class="step-list"><li><span>01</span><div><strong>Image validation</strong><small>File type, image content and size are checked.</small></div></li><li><span>02</span><div><strong>Gemini vision review</strong><small>Image content is sent to Google's Gemini API for text-based observations.</small></div></li><li><span>03</span><div><strong>Private report</strong><small>Results are saved to your account for later review.</small></div></li></ol></div>
+    <div class="small-disclaimer">{{ icon('shield') }} Do not use this prototype to make medical decisions. Consult a qualified clinician.</div>
+  </aside>
+</div>
+{% endblock %}

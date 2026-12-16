@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+<section class="auth-layout">
+  <div class="auth-story"><span class="eyebrow">A PRIVATE SPACE TO EXPLORE</span><h1>Research, with room for <em>care.</em></h1><p>Return to your workspace to review observations, uncertainty and reports — all in one place.</p><div class="auth-story-note">{{ icon('shield') }}<span>Your analysis history is private to your account.</span></div><div class="auth-story-art" aria-hidden="true"><div class="auth-orbit auth-orbit-one"></div><div class="auth-orbit auth-orbit-two"></div>{{ icon('brain') }}</div></div>
+  <div class="auth-card">
+    <span class="auth-step">WELCOME BACK</span><h2>Sign in</h2><p>Access your private analysis workspace.</p>
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="form-label" for="email">Email address</label><input class="form-control" id="email" name="email" type="email" autocomplete="email" required maxlength="255">
+      <label class="form-label" for="password">Password</label><input class="form-control mb-4" id="password" name="password" type="password" autocomplete="current-password" required>
+      <button class="btn btn-primary w-100" type="submit">Sign in securely {{ icon('arrow') }}</button>
+    </form>
+    <div class="auth-footer">New to NeuroScan? <a href="{{ url_for('auth.register') }}">Create an account {{ icon('arrow') }}</a></div>
+    <div class="small-disclaimer">{{ icon('alert') }} AI-generated observations are not a medical diagnosis.</div>
+  </div>
+</section>
+{% endblock %}

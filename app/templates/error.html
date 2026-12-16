@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Request error{% endblock %}
+{% block content %}
+<section class="error-page">
+  <div class="error-art">{{ icon('alert') }}<span>!</span></div>
+  <div class="eyebrow">A MOMENTARY DETOUR</div>
+  <h1>We couldn't complete that request.</h1>
+  <p>{{ message }}</p>
+  <a class="btn btn-primary" href="{{ url_for('main.dashboard') if current_user.is_authenticated else url_for('main.index') }}">Return to workspace {{ icon('arrow') }}</a>
+</section>
+{% endblock %}

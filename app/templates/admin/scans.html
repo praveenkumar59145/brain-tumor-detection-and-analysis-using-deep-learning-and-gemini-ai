@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}All records{% endblock %}
+{% block content %}
+<div class="page-heading"><div><div class="eyebrow">ADMINISTRATION <span class="eyebrow-divider">/</span> SYSTEM RECORDS</div><h1>All scan records</h1><p>System-wide records. Each report remains owned by its user.</p></div><span class="page-tag">{{ icon('shield') }} Access-controlled</span></div>
+<section class="panel history-panel">
+  <div class="history-topline"><div><span class="card-overline">ALL USER RECORDS</span><h2>Scan archive</h2></div><span class="record-count">{{ scans|length }} record{% if scans|length != 1 %}s{% endif %}</span></div>
+  {% if scans %}<div class="table-responsive"><table class="table align-middle"><thead><tr><th>Image</th><th>Owner</th><th>AI indication</th><th>Date added</th><th>Actions</th></tr></thead><tbody>{% for scan in scans %}<tr><td><div class="file-cell"><span class="file-icon">{{ icon('scan') }}</span><div><strong>{{ scan.original_filename }}</strong><small>Scan #{{ scan.id }} · {{ scan.image_width }} × {{ scan.image_height }} px</small></div></div></td><td>{{ scan.user.email }}</td><td><span class="status-badge status-{{ scan.report.tumor_detected if scan.report else 'uncertain' }}">{{ scan.report.tumor_detected|title if scan.report else 'Unavailable' }}</span></td><td>{{ scan.created_at.strftime('%b %d, %Y') }}</td><td><div class="table-actions"><a class="table-action" href="{{ url_for('main.scan_detail', scan_id=scan.id) }}">View {{ icon('chevron') }}</a><form method="post" action="{{ url_for('main.delete_scan', scan_id=scan.id) }}" data-confirm="Delete this scan and report permanently?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="delete-action" type="submit">Delete</button></form></div></td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="empty-state"><div class="empty-icon">{{ icon('scan') }}</div><h3>No scan records found</h3><p>New records will be listed here when available.</p></div>{% endif %}
+</section>
+{% endblock %}
