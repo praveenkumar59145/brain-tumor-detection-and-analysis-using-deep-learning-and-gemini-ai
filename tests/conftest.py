@@ -15,6 +15,7 @@ def app(tmp_path):
             "SECRET_KEY": "test-key-not-for-production",
             "SQLALCHEMY_DATABASE_URI": "sqlite:///" + str(tmp_path / "test.sqlite"),
             "SQLALCHEMY_TRACK_MODIFICATIONS": False,
+            "SQLALCHEMY_ENGINE_OPTIONS": {"pool_pre_ping": True},
             "UPLOAD_FOLDER": str(tmp_path / "uploads"),
             "REPORT_FOLDER": str(tmp_path / "reports"),
             "AUTO_CREATE_DB": True,

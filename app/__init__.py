@@ -83,8 +83,8 @@ def create_app(test_config=None):
                 db.create_all()
             except SQLAlchemyError as error:
                 raise RuntimeError(
-                    "Database startup failed. Configure MySQL in .env, create the "
-                    "brain_tumor_db database and account, and verify MYSQL_PASSWORD "
-                    "or DATABASE_URL before restarting."
+                    "Database startup failed. Check DATABASE_URL or MYSQL_* settings, "
+                    "confirm the database is reachable, and verify credentials and TLS "
+                    "configuration before restarting."
                 ) from error
     return app

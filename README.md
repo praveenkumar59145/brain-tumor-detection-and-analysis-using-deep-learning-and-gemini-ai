@@ -129,6 +129,10 @@ python run.py
 
 Open <http://127.0.0.1:5000>. To enable Flask debug mode only for local development, set `FLASK_DEBUG=1`; keep it disabled for any shared or deployed environment.
 
+## Deploying with Aiven MySQL on Render
+
+Render does not receive the local `.env` file because it is excluded from Git. In the Render web service's **Environment** settings, add `DATABASE_URL` using the Aiven connection URL from your local `.env`, and set `AUTO_CREATE_DB=1`. The app adapts Aiven's `mysql://` URL to PyMySQL and honors `ssl-mode=REQUIRED`. For certificate verification, add Aiven's CA certificate under **Environment → Secret Files** (for example, `aiven-ca.pem`) and set `DATABASE_SSL_CA=/etc/secrets/aiven-ca.pem`. Keep the URL and certificate private and redeploy after saving the environment settings.
+
 ## Troubleshooting MySQL access denied
 
 The MySQL error `(1045, "Access denied for user 'brain_app'@'localhost' (using password: NO)")` means the application has no password from `.env`.
