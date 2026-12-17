@@ -7,6 +7,7 @@ from flask_wtf.csrf import CSRFProtect
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.config import build_config
+from app.config.settings import database_environment_status
 from app.extensions import db
 
 csrf = CSRFProtect()
@@ -20,6 +21,14 @@ def create_app(test_config=None):
     instance_path = Path(app.instance_path)
     instance_path.mkdir(parents=True, exist_ok=True)
     testing = bool(test_config and test_config.get("TESTING"))
+    app.logger.warning(
+        "Database environment presence (values redacted): %s",
+        database_environment_status(),
+    )
+    app.logger.warning(
+        "Database environment presence (values redacted): %s",
+        database_environment_status(),
+    )
     app.config.from_mapping(build_config(str(instance_path), testing=testing))
     if test_config:
         app.config.update(test_config)

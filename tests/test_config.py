@@ -1,9 +1,11 @@
 from sqlalchemy.engine import make_url
 
-from app.config.settings import build_config
+from app import create_app
+from app.config.settings import MYSQL_ENV_NAMES, build_config, database_environment_status
 
 
 def test_aiven_mysql_url_uses_pymysql_and_required_tls(monkeypatch, tmp_path):
+    monkeypatch.setenv("RENDER", "true")
     monkeypatch.setenv(
         "DATABASE_URL",
         "mysql://user:password@mysql.example:1234/defaultdb?ssl-mode=REQUIRED",
@@ -20,6 +22,7 @@ def test_aiven_mysql_url_uses_pymysql_and_required_tls(monkeypatch, tmp_path):
 
 
 def test_database_url_rejects_unsupported_ssl_mode(monkeypatch, tmp_path):
+    monkeypatch.setenv("RENDER", "true")
     monkeypatch.setenv(
         "DATABASE_URL",
         "mysql://user:password@mysql.example:1234/defaultdb?ssl-mode=DISABLED",
@@ -34,6 +37,7 @@ def test_database_url_rejects_unsupported_ssl_mode(monkeypatch, tmp_path):
 
 
 def test_aiven_database_url_verifies_tls_with_configured_ca(monkeypatch, tmp_path):
+    monkeypatch.setenv("RENDER", "true")
     monkeypatch.setenv(
         "DATABASE_URL",
         "mysql://user:password@mysql.example:1234/defaultdb?ssl-mode=REQUIRED",
@@ -52,6 +56,7 @@ def test_aiven_database_url_verifies_tls_with_configured_ca(monkeypatch, tmp_pat
 
 
 def test_mysql_environment_settings_encode_credentials(monkeypatch, tmp_path):
+    monkeypatch.setenv("RENDER", "true")
     monkeypatch.setenv("DATABASE_URL", "")
     monkeypatch.setenv("MYSQL_HOST", "127.0.0.1")
     monkeypatch.setenv("MYSQL_PORT", "3307")
@@ -70,8 +75,91 @@ def test_mysql_environment_settings_encode_credentials(monkeypatch, tmp_path):
     assert url.database == "brain_tumor_db"
 
 
-def test_sqlite_url_is_rejected_outside_tests(monkeypatch, tmp_path):
+def test_stale_sqlite_url_falls_back_to_complete_mysql_settings(monkeypatch, tmp_path):
+    monkeypatch.setenv("RENDER", "true")
     monkeypatch.setenv("DATABASE_URL", "sqlite:///instance/dev.sqlite")
+    monkeypatch.setenv("MYSQL_HOST", "mysql.example")
+    monkeypatch.setenv("MYSQL_PORT", "3306")
+    monkeypatch.setenv("MYSQL_USER", "brain_app")
+    monkeypatch.setenv("MYSQL_PASSWORD", "secret")
+    monkeypatch.setenv("MYSQL_DATABASE", "brain_tumor_db")
+    monkeypatch.setenv("DATABASE_SSL_CA", "/etc/secrets/ca.pem")
+
+    config = build_config(str(tmp_path / "instance"))
+    url = make_url(config["SQLALCHEMY_DATABASE_URI"])
+
+    assert url.drivername == "mysql+pymysql"
+    assert url.host == "mysql.example"
+    assert url.database == "brain_tumor_db"
+    assert config["SQLALCHEMY_ENGINE_OPTIONS"]["connect_args"]["ssl"]["ca"] == (
+        "/etc/secrets/ca.pem"
+    )
+    assert database_environment_status()["DATABASE_SOURCE"] == "MYSQL_*"
+
+
+def test_app_factory_selects_mysql_before_sqlalchemy_init(monkeypatch, tmp_path):
+    monkeypatch.setenv("RENDER", "true")
+    monkeypatch.setenv("DATABASE_URL", "sqlite:///instance/dev.sqlite")
+    monkeypatch.setenv("MYSQL_HOST", "mysql.example")
+    monkeypatch.setenv("MYSQL_PORT", "3306")
+    monkeypatch.setenv("MYSQL_USER", "brain_app")
+    monkeypatch.setenv("MYSQL_PASSWORD", "secret")
+    monkeypatch.setenv("MYSQL_DATABASE", "brain_tumor_db")
+
+    app = create_app(
+        {
+            "AUTO_CREATE_DB": False,
+            "UPLOAD_FOLDER": str(tmp_path / "uploads"),
+            "REPORT_FOLDER": str(tmp_path / "reports"),
+        }
+    )
+
+    assert make_url(app.config["SQLALCHEMY_DATABASE_URI"]).drivername == "mysql+pymysql"
+
+
+def test_local_mysql_environment_takes_priority_over_aiven_url(monkeypatch, tmp_path):
+    monkeypatch.setenv("RENDER", "false")
+    monkeypatch.setenv(
+        "DATABASE_URL",
+        "mysql://remote_user:remote_password@aiven.example:1234/defaultdb",
+    )
+    monkeypatch.setenv("MYSQL_HOST", "127.0.0.1")
+    monkeypatch.setenv("MYSQL_PORT", "3306")
+    monkeypatch.setenv("MYSQL_USER", "local_user")
+    monkeypatch.setenv("MYSQL_PASSWORD", "local_password")
+    monkeypatch.setenv("MYSQL_DATABASE", "brain_tumor_db")
+
+    config = build_config(str(tmp_path / "instance"))
+    url = make_url(config["SQLALCHEMY_DATABASE_URI"])
+
+    assert url.drivername == "mysql+pymysql"
+    assert url.host == "127.0.0.1"
+    assert url.username == "local_user"
+    assert database_environment_status()["DATABASE_SOURCE"] == "MYSQL_*"
+
+
+def test_database_environment_diagnostics_only_report_presence(monkeypatch):
+    monkeypatch.setenv(
+        "DATABASE_URL",
+        "mysql://private_user:private_password@mysql.example/database",
+    )
+    for name in MYSQL_ENV_NAMES:
+        monkeypatch.setenv(name, "private-value")
+
+    status = database_environment_status()
+
+    assert status["DATABASE_URL_PRESENT"] is True
+    assert status["DATABASE_URL_DIALECT"] == "mysql"
+    assert status["MYSQL_CONFIGURATION_COMPLETE"] is True
+    assert "private_password" not in repr(status)
+    assert "private-value" not in repr(status)
+
+
+def test_sqlite_url_is_rejected_outside_tests(monkeypatch, tmp_path):
+    monkeypatch.setenv("RENDER", "true")
+    monkeypatch.setenv("DATABASE_URL", "sqlite:///instance/dev.sqlite")
+    for name in MYSQL_ENV_NAMES:
+        monkeypatch.delenv(name, raising=False)
 
     try:
         build_config(str(tmp_path / "instance"))
@@ -82,13 +170,8 @@ def test_sqlite_url_is_rejected_outside_tests(monkeypatch, tmp_path):
 
 
 def test_missing_mysql_settings_fail_outside_tests(monkeypatch, tmp_path):
-    for name in (
-        "DATABASE_URL",
-        "MYSQL_HOST",
-        "MYSQL_USER",
-        "MYSQL_PASSWORD",
-        "MYSQL_DATABASE",
-    ):
+    monkeypatch.setenv("RENDER", "true")
+    for name in ("DATABASE_URL", *MYSQL_ENV_NAMES):
         monkeypatch.delenv(name, raising=False)
 
     try:
