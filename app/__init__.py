@@ -82,6 +82,7 @@ def create_app(test_config=None):
             try:
                 db.create_all()
             except SQLAlchemyError as error:
+                app.logger.exception("Database initialization failed")
                 raise RuntimeError(
                     "Database startup failed. Check DATABASE_URL or MYSQL_* settings, "
                     "confirm the database is reachable, and verify credentials and TLS "
