@@ -104,7 +104,7 @@ Copy-Item .env.example .env
 notepad .env
 ```
 
-Set a long random `SECRET_KEY`, `GEMINI_API_KEY`, and MySQL credentials. A connection URI can be used instead of the individual MySQL values:
+Set a long random `SECRET_KEY`, `GEMINI_API_KEY`, and MySQL credentials. For local MySQL80, leave `DATABASE_URL` empty so the app uses the `MYSQL_*` values for `localhost`. A connection URI can be used instead:
 
 ```text
 DATABASE_URL=mysql+pymysql://brain_app:URL_ENCODED_PASSWORD@localhost:3306/brain_tumor_db?charset=utf8mb4
@@ -131,7 +131,7 @@ Open <http://127.0.0.1:5000>. To enable Flask debug mode only for local developm
 
 ## Deploying with Aiven MySQL on Render
 
-Render does not receive the local `.env` file because it is excluded from Git. In the Render web service's **Environment** settings, add `DATABASE_URL` using the Aiven connection URL from your local `.env`, and set `AUTO_CREATE_DB=1`. The app adapts Aiven's `mysql://` URL to PyMySQL and honors `ssl-mode=REQUIRED`. For certificate verification, add Aiven's CA certificate under **Environment → Secret Files** (for example, `aiven-ca.pem`) and set `DATABASE_SSL_CA=/etc/secrets/aiven-ca.pem`. Keep the URL and certificate private and redeploy after saving the environment settings.
+Render does not receive the local `.env` file because it is excluded from Git. In the Render web service's **Environment** settings, set `DATABASE_URL` to the Aiven MySQL URL, `AUTO_CREATE_DB=1`, `SESSION_COOKIE_SECURE=1`, `SECRET_KEY`, and `GEMINI_API_KEY`. Alternatively, set all of `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, and `MYSQL_DATABASE`. For certificate verification, add Aiven's CA certificate under **Environment → Secret Files** (for example, `ca.pem`) and set `DATABASE_SSL_CA=/etc/secrets/ca.pem`. The app adapts Aiven's `mysql://` URL to PyMySQL and honors `ssl-mode=REQUIRED`. Set the Render **Build Command** to `pip install -r requirements.txt` and **Start Command** to `gunicorn --bind 0.0.0.0:$PORT run:app`. Render supplies `PORT`; do not hardcode it. The app rejects SQLite URLs and missing MySQL configuration outside tests. Keep the URL and certificate private and redeploy after saving the environment settings.
 
 ## Troubleshooting MySQL access denied
 
@@ -161,7 +161,8 @@ Tests cover password hashing and login, authorization, upload validation, record
 | `SECRET_KEY` | Flask session signing and CSRF secret. Set a high-entropy secret. |
 | `GEMINI_API_KEY` | Server-only API credential. Never put this in HTML or JavaScript. |
 | `GEMINI_MODEL` | Gemini model identifier; defaults to `gemini-3.5-flash-lite`. Change if model availability changes. |
-| `DATABASE_URL` | Optional SQLAlchemy connection string; overrides individual MySQL values. |
+| `DATABASE_URL` | MySQL connection string; when set, overrides individual MySQL values. SQLite is rejected outside tests. |
+| `DATABASE_SSL_CA` | Optional path to the MySQL TLS CA certificate; on Render, use the mounted secret-file path. |
 | `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD` | MySQL connection settings. |
 | `UPLOAD_FOLDER`, `REPORT_FOLDER` | Private runtime storage folders. Defaults are the project-level `uploads/` and `reports/` directories, neither of which is a Flask static folder. |
 | `MAX_UPLOAD_BYTES` | Maximum uploaded image size in bytes; defaults to 10 MiB. Flask adds a small allowance for multipart form overhead. |

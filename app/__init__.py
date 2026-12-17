@@ -19,7 +19,8 @@ def create_app(test_config=None):
     app = Flask(__name__, instance_relative_config=True)
     instance_path = Path(app.instance_path)
     instance_path.mkdir(parents=True, exist_ok=True)
-    app.config.from_mapping(build_config(str(instance_path)))
+    testing = bool(test_config and test_config.get("TESTING"))
+    app.config.from_mapping(build_config(str(instance_path), testing=testing))
     if test_config:
         app.config.update(test_config)
     Path(app.config["UPLOAD_FOLDER"]).mkdir(parents=True, exist_ok=True)
