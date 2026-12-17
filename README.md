@@ -68,7 +68,7 @@ requirements.txt
 
 ## Setup on Windows PowerShell
 
-Requirements: Python 3.11 or newer, MySQL 8+, and a Gemini API key for live analysis.
+Requirements: Python 3.11, MySQL 8+, and a Gemini API key for live analysis. The `.python-version` file pins deployments to Python 3.11 because the current Pillow and NumPy pins do not provide compatible builds for Python 3.14.
 The `py` launcher is optional. These commands use `python` directly and work when the Python launcher is unavailable.
 
 ### 1. Create a MySQL database and user
