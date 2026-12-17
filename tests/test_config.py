@@ -1,3 +1,4 @@
+import builtins
 from pathlib import Path
 
 from sqlalchemy.engine import make_url
@@ -179,7 +180,7 @@ def test_vercel_prefers_mysql_database_url_over_mysql_fields(monkeypatch, tmp_pa
     assert database_environment_status()["DATABASE_SOURCE"] == "DATABASE_URL"
 
 
-def test_vercel_app_factory_uses_tmp_for_runtime_paths(monkeypatch, tmp_path):
+def test_vercel_app_factory_uses_tmp_paths_without_dotenv(monkeypatch, tmp_path):
     monkeypatch.setenv("VERCEL", "1")
     monkeypatch.setenv("RENDER", "false")
     monkeypatch.setenv(
@@ -189,6 +190,14 @@ def test_vercel_app_factory_uses_tmp_for_runtime_paths(monkeypatch, tmp_path):
     monkeypatch.setenv("UPLOAD_FOLDER", "uploads")
     monkeypatch.setenv("REPORT_FOLDER", "reports")
     monkeypatch.setattr("app.tempfile.gettempdir", lambda: str(tmp_path))
+    import_builtin = builtins.__import__
+
+    def reject_dotenv(name, *args, **kwargs):
+        if name == "dotenv":
+            raise ModuleNotFoundError("No module named 'dotenv'")
+        return import_builtin(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", reject_dotenv)
 
     app = create_app({"AUTO_CREATE_DB": False})
 

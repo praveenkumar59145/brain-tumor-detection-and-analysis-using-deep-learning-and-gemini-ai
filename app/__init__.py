@@ -2,7 +2,6 @@ import os
 import tempfile
 from pathlib import Path
 
-from dotenv import load_dotenv
 from flask import Flask, render_template
 from flask_login import LoginManager
 from flask_wtf.csrf import CSRFProtect
@@ -18,8 +17,12 @@ login_manager.login_view = "auth.login"
 login_manager.login_message_category = "info"
 
 def create_app(test_config=None):
-    load_dotenv()
     vercel = (os.getenv("VERCEL") or "").strip().lower() in {"1", "true"}
+    if not vercel:
+        from dotenv import load_dotenv
+
+        load_dotenv()
+        vercel = (os.getenv("VERCEL") or "").strip().lower() in {"1", "true"}
     if vercel:
         instance_root = Path(tempfile.gettempdir()) / "brain-tumor"
         app = Flask(
