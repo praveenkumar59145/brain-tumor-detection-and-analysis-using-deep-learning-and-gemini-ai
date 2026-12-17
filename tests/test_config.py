@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from sqlalchemy.engine import make_url
 
 from app import create_app
@@ -53,6 +55,27 @@ def test_aiven_database_url_verifies_tls_with_configured_ca(monkeypatch, tmp_pat
             "verify_mode": "required",
         }
     }
+
+
+def test_aiven_database_url_accepts_ca_pem_content(monkeypatch, tmp_path):
+    ca_context = object()
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.setenv(
+        "DATABASE_URL",
+        "mysql://user:password@mysql.example:1234/defaultdb?ssl-mode=REQUIRED",
+    )
+    monkeypatch.setenv(
+        "DATABASE_SSL_CA",
+        "-----BEGIN CERTIFICATE-----\nexample\n-----END CERTIFICATE-----",
+    )
+    monkeypatch.setattr(
+        "app.config.settings.ssl.create_default_context",
+        lambda *, cadata: ca_context,
+    )
+
+    config = build_config(str(tmp_path / "instance"))
+
+    assert config["SQLALCHEMY_ENGINE_OPTIONS"]["connect_args"]["ssl"] is ca_context
 
 
 def test_mysql_environment_settings_encode_credentials(monkeypatch, tmp_path):
@@ -136,6 +159,42 @@ def test_local_mysql_environment_takes_priority_over_aiven_url(monkeypatch, tmp_
     assert url.host == "127.0.0.1"
     assert url.username == "local_user"
     assert database_environment_status()["DATABASE_SOURCE"] == "MYSQL_*"
+
+
+def test_vercel_prefers_mysql_database_url_over_mysql_fields(monkeypatch, tmp_path):
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.setenv("RENDER", "false")
+    monkeypatch.setenv(
+        "DATABASE_URL",
+        "mysql://aiven_user:aiven_password@mysql.example:1234/defaultdb",
+    )
+    for name in MYSQL_ENV_NAMES:
+        monkeypatch.setenv(name, "local-value")
+
+    config = build_config(str(tmp_path / "instance"))
+    url = make_url(config["SQLALCHEMY_DATABASE_URI"])
+
+    assert url.drivername == "mysql+pymysql"
+    assert url.host == "mysql.example"
+    assert database_environment_status()["DATABASE_SOURCE"] == "DATABASE_URL"
+
+
+def test_vercel_app_factory_uses_tmp_for_runtime_paths(monkeypatch, tmp_path):
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.setenv("RENDER", "false")
+    monkeypatch.setenv(
+        "DATABASE_URL",
+        "mysql://aiven_user:aiven_password@mysql.example:1234/defaultdb",
+    )
+    monkeypatch.setenv("UPLOAD_FOLDER", "uploads")
+    monkeypatch.setenv("REPORT_FOLDER", "reports")
+    monkeypatch.setattr("app.tempfile.gettempdir", lambda: str(tmp_path))
+
+    app = create_app({"AUTO_CREATE_DB": False})
+
+    assert Path(app.instance_path) == tmp_path / "brain-tumor" / "instance"
+    assert Path(app.config["UPLOAD_FOLDER"]) == tmp_path / "brain-tumor" / "uploads"
+    assert Path(app.config["REPORT_FOLDER"]) == tmp_path / "brain-tumor" / "reports"
 
 
 def test_database_environment_diagnostics_only_report_presence(monkeypatch):

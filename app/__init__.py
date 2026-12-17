@@ -1,3 +1,5 @@
+import os
+import tempfile
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -17,7 +19,16 @@ login_manager.login_message_category = "info"
 
 def create_app(test_config=None):
     load_dotenv()
-    app = Flask(__name__, instance_relative_config=True)
+    vercel = (os.getenv("VERCEL") or "").strip().lower() in {"1", "true"}
+    if vercel:
+        instance_root = Path(tempfile.gettempdir()) / "brain-tumor"
+        app = Flask(
+            __name__,
+            instance_path=str(instance_root / "instance"),
+            instance_relative_config=True,
+        )
+    else:
+        app = Flask(__name__, instance_relative_config=True)
     instance_path = Path(app.instance_path)
     instance_path.mkdir(parents=True, exist_ok=True)
     testing = bool(test_config and test_config.get("TESTING"))
@@ -25,11 +36,10 @@ def create_app(test_config=None):
         "Database environment presence (values redacted): %s",
         database_environment_status(),
     )
-    app.logger.warning(
-        "Database environment presence (values redacted): %s",
-        database_environment_status(),
-    )
     app.config.from_mapping(build_config(str(instance_path), testing=testing))
+    if vercel:
+        app.config["UPLOAD_FOLDER"] = str(instance_root / "uploads")
+        app.config["REPORT_FOLDER"] = str(instance_root / "reports")
     if test_config:
         app.config.update(test_config)
     Path(app.config["UPLOAD_FOLDER"]).mkdir(parents=True, exist_ok=True)

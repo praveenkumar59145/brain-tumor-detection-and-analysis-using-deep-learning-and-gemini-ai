@@ -1,5 +1,6 @@
 import os
 import secrets
+import ssl
 from pathlib import Path
 
 from sqlalchemy.exc import ArgumentError
@@ -15,9 +16,25 @@ MYSQL_ENV_NAMES = (
 MYSQL_REQUIRED_NAMES = MYSQL_ENV_NAMES
 
 
+def _running_on_hosted_platform() -> bool:
+    render = (os.getenv("RENDER") or "").strip().lower() == "true"
+    vercel = (os.getenv("VERCEL") or "").strip().lower() in {"1", "true"}
+    return render or vercel
+
+
+def _mysql_ssl_option(ca_setting: str) -> object:
+    if "-----BEGIN CERTIFICATE-----" in ca_setting:
+        return ssl.create_default_context(cadata=ca_setting)
+    return {
+        "ca": ca_setting,
+        "check_hostname": True,
+        "verify_mode": "required",
+    }
+
+
 def database_environment_status() -> dict[str, bool | str]:
     configured_url = (os.getenv("DATABASE_URL") or "").strip()
-    running_on_render = (os.getenv("RENDER") or "").strip().lower() == "true"
+    running_on_hosted_platform = _running_on_hosted_platform()
     try:
         database_url_dialect = make_url(configured_url).drivername if configured_url else "unset"
     except ArgumentError:
@@ -35,7 +52,7 @@ def database_environment_status() -> dict[str, bool | str]:
         bool((os.getenv(name) or "").strip()) for name in MYSQL_REQUIRED_NAMES
     )
     if status["MYSQL_CONFIGURATION_COMPLETE"] and (
-        not running_on_render or database_url_dialect.startswith("sqlite")
+        not running_on_hosted_platform or database_url_dialect.startswith("sqlite")
     ):
         status["DATABASE_SOURCE"] = "MYSQL_*"
     elif configured_url:
@@ -65,13 +82,7 @@ def _mysql_environment_settings() -> tuple[str, dict]:
     engine_options = {"pool_pre_ping": True}
     ssl_ca = (os.getenv("DATABASE_SSL_CA") or "").strip()
     if ssl_ca:
-        engine_options["connect_args"] = {
-            "ssl": {
-                "ca": ssl_ca,
-                "check_hostname": True,
-                "verify_mode": "required",
-            }
-        }
+        engine_options["connect_args"] = {"ssl": _mysql_ssl_option(ssl_ca)}
     uri = URL.create(
         "mysql+pymysql",
         username=os.environ["MYSQL_USER"],
@@ -89,10 +100,10 @@ def _database_settings(testing: bool = False) -> tuple[str, dict]:
     mysql_configuration_complete = database_environment_status()[
         "MYSQL_CONFIGURATION_COMPLETE"
     ]
-    running_on_render = (os.getenv("RENDER") or "").strip().lower() == "true"
+    running_on_hosted_platform = _running_on_hosted_platform()
 
-    # Prefer workstation settings locally; on Render prefer the hosted URL.
-    if mysql_configuration_complete and not running_on_render:
+    # Prefer workstation settings locally; on hosted platforms prefer the URL.
+    if mysql_configuration_complete and not running_on_hosted_platform:
         return _mysql_environment_settings()
 
     if configured_url:
@@ -127,7 +138,7 @@ def _database_settings(testing: bool = False) -> tuple[str, dict]:
                 raise ValueError("DATABASE_URL only supports MySQL ssl-mode=REQUIRED.")
         if ssl_mode is not None or ssl_ca:
             ssl_options = (
-                {"ca": ssl_ca, "check_hostname": True, "verify_mode": "required"}
+                _mysql_ssl_option(ssl_ca)
                 if ssl_ca
                 else {"verify_mode": "none"}
             )

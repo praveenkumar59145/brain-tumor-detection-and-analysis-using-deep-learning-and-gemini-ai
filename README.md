@@ -68,7 +68,7 @@ requirements.txt
 
 ## Setup on Windows PowerShell
 
-Requirements: Python 3.11, MySQL 8+, and a Gemini API key for live analysis. The `.python-version` file pins deployments to Python 3.11 because the current Pillow and NumPy pins do not provide compatible builds for Python 3.14.
+Requirements: Python 3.12, MySQL 8+, and a Gemini API key for live analysis. The `.python-version` file pins deployments to Python 3.12, which is supported by Vercel and compatible with the project's pinned native packages.
 The `py` launcher is optional. These commands use `python` directly and work when the Python launcher is unavailable.
 
 ### 1. Create a MySQL database and user
@@ -132,6 +132,14 @@ Open <http://127.0.0.1:5000>. To enable Flask debug mode only for local developm
 ## Deploying with Aiven MySQL on Render
 
 Render does not receive the local `.env` file because it is excluded from Git. In the Render web service's **Environment** settings, set `DATABASE_URL` to the Aiven MySQL URL, `AUTO_CREATE_DB=1`, `SESSION_COOKIE_SECURE=1`, `SECRET_KEY`, and `GEMINI_API_KEY`. Render prefers a valid MySQL `DATABASE_URL`; if that URL is SQLite, complete `MYSQL_*` settings are used instead. Alternatively, set all of `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, and `MYSQL_DATABASE`. For certificate verification, add Aiven's CA certificate under **Environment → Secret Files** (for example, `ca.pem`) and set `DATABASE_SSL_CA=/etc/secrets/ca.pem`. The app adapts Aiven's `mysql://` URL to PyMySQL and honors `ssl-mode=REQUIRED`. Set the Render **Build Command** to `pip install -r requirements.txt` and **Start Command** to `gunicorn --bind 0.0.0.0:$PORT run:app`. Render supplies `PORT`; do not hardcode it. The app rejects SQLite URLs and missing MySQL configuration outside tests. Keep the URL and certificate private and redeploy after saving the environment settings.
+
+## Deploying on Vercel
+
+Vercel uses `pyproject.toml` to load the existing `run:app` WSGI entrypoint, and `.python-version` selects Python 3.12. Set `DATABASE_URL`, `DATABASE_SSL_CA` (the CA PEM contents), `SECRET_KEY`, `GEMINI_API_KEY`, `AUTO_CREATE_DB=1`, and `SESSION_COOKIE_SECURE=1` in Vercel's project environment settings. Vercel does not use this repository's local `.env`.
+
+Vercel's function filesystem is read-only except for temporary `/tmp` storage. The app uses `/tmp` for its instance, upload, and report folders there so startup and an upload request can write files. Those files are instance-local and ephemeral: image viewing after later requests, scan history across instances, and durable uploads are not guaranteed. Use object storage (for example, Vercel Blob) for durable MRI files before relying on those features in production. Database records remain in Aiven MySQL; PDF reports are generated in memory.
+
+Vercel's default function request and response size limits are 4.5 MB, while this app permits MRI uploads up to 10 MB. With the default limit, uploads above roughly 4 MB can be rejected before reaching Flask, and generated PDFs above 4.5 MB cannot be returned. For default-limit deployments, set `MAX_UPLOAD_BYTES=4194304`. Vercel documents a 20 MiB request-body beta requiring Fluid Compute, a 4 GB function memory setting on Pro/Enterprise, and `VERCEL_SUPPORT_LARGE_REQUEST_BODY=1`; for larger durable uploads, a direct browser-to-Blob flow is needed and is not implemented here.
 
 ## Troubleshooting MySQL access denied
 
